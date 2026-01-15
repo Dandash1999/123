@@ -1,0 +1,289 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>A Taste of History | Digital Heritage Book</title>
+    
+    <!-- Safety Shim for Process -->
+    <script>window.process = { env: { API_KEY: '' } };</script>
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400..900&family=Lora:ital,wght@0,400..700;1,400..700&display=swap" rel="stylesheet">
+    
+    <style>
+      :root {
+        --stone-950: #0c0a09;
+        --amber-950: #451a03;
+      }
+      body {
+        margin: 0;
+        background-color: #1c1917;
+        font-family: 'Lora', serif;
+        overflow: hidden;
+      }
+      .font-cinzel { font-family: 'Cinzel', serif; }
+      .leather-bg {
+        background-color: #2b1d12;
+        background-image: url("https://www.transparenttextures.com/patterns/leather.png");
+        box-shadow: inset 0 0 100px rgba(0,0,0,0.5);
+      }
+      .paper-bg {
+        background-color: #fcf8f1;
+        background-image: url("https://www.transparenttextures.com/patterns/paper-fibers.png");
+      }
+      .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(180, 83, 9, 0.3); border-radius: 10px; }
+
+      @media print {
+        body, html {
+          overflow: visible !important;
+          height: auto !important;
+          background: white !important;
+          color: black !important;
+        }
+        .leather-bg, .paper-bg {
+          background-image: none !important;
+          box-shadow: none !important;
+          background-color: white !important;
+        }
+        main {
+          overflow: visible !important;
+          display: block !important;
+        }
+        aside, .mobile-toggle, .top-button {
+          display: none !important;
+        }
+        section {
+          page-break-inside: avoid;
+          page-break-after: always;
+        }
+        * {
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
+        }
+      }
+    </style>
+
+    <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@19.2.3",
+        "react-dom/client": "https://esm.sh/react-dom@19.2.3/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.469.0",
+        "@google/genai": "https://esm.sh/@google/genai@1.35.0"
+      }
+    }
+    </script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel" data-type="module">
+      import React, { useState, useEffect, useRef } from 'react';
+      import ReactDOM from 'react-dom/client';
+      import { GoogleGenAI } from "@google/genai";
+      import { Menu, X, Info, Book, ArrowUp, Loader2, Globe, Printer } from 'lucide-react';
+
+      // --- FULL BOOK DATA ---
+      const BOOK_DATA = {
+        title: "A TASTE OF HISTORY",
+        subtitle: "The Stories Behind Famous Foods",
+        author: "Maryam M. Mahmoud",
+        introduction: [
+          "Food is more than nourishment; it is a reflection of history, culture, and identity. This book explores the origins and cultural significance of traditional foods from different countries around the world.",
+          "The objective of this book is to educate readers about the historical background and cultural importance of well-known dishes, while encouraging a deeper appreciation of global food traditions.",
+          "Each section focuses on a specific country and its traditional food, providing information about its origin, historical development, cultural role, and global influence."
+        ],
+        sections: [
+          {
+            id: "um-ali",
+            title: "UM ALI",
+            country: "EGYPT",
+            image: "Professional photography of an Egyptian cook presenting a steaming bowl of Om Ali in a traditional terracotta pot, warm rustic kitchen.",
+            didYouKnow: "Many traditional foods do not have a single documented inventor. Their histories are passed down through generations.",
+            history: ["Um Ali is a famous Egyptian dessert resembling bread pudding. Linked to the 13th-century Mamluk dynasty, specifically the first wife of Sultan Aybak.", "The dish represents how history and culture are tightly linked through oral tradition."],
+            significance: ["A vital part of Egyptian culture, especially during Ramadan celebrations.", "Symbolizes hospitality and the importance of family gatherings."],
+            captions: ["Egyptian Om Ali served in a traditional terracotta pot."]
+          },
+          {
+            id: "pizza-margherita",
+            title: "PIZZA MARGHERITA",
+            country: "ITALY",
+            image: "Close-up of a hot Margherita pizza with red sauce, white mozzarella, and green basil, fresh from a brick oven.",
+            history: ["Created in Naples in 1889 to honor Queen Margherita, using colors of the Italian flag.", "It helped establish pizza as a global cultural symbol."],
+            significance: ["Recognized by UNESCO in 2017 as intangible cultural heritage.", "Represents the simplicity and quality of Italian culinary traditions."],
+            captions: ["Authentic Neapolitan Pizza Margherita."]
+          },
+          {
+            id: "croissant",
+            title: "CROISSANT",
+            country: "FRANCE",
+            image: "Chef serving a golden flaky croissant in a Paris bistro with morning light.",
+            history: ["While associated with France, it evolved from the Austrian 'kipferl'.", "French bakers refined it using lamination techniques in the 20th century."],
+            significance: ["An essential part of French breakfast culture.", "Demonstrates the technical precision of French baking."],
+            captions: ["Classic French croissant in a Parisian bistro."]
+          },
+          {
+            id: "sushi",
+            title: "SUSHI",
+            country: "Japan",
+            image: "Assorted fresh sushi platter in a traditional Japanese setting.",
+            history: ["Began as a preservation method using fermented rice in Southeast Asia.", "Modern Edomae sushi emerged in 19th-century Tokyo as a quick meal."],
+            significance: ["Represents balance, seasonal respect, and mastery of ingredients.", "The Shokunin (sushi master) role requires years of dedicated training."],
+            captions: ["Traditional Japanese Nigiri and Maki sushi."]
+          },
+          {
+            id: "couscous",
+            title: "COUSCOUS",
+            country: "Morocco",
+            image: "Steaming platter of Moroccan couscous with vegetables and meat.",
+            history: ["A staple food of the Berber (Amazigh) people since the 9th century.", "Historically tied to North African identity and survival."],
+            significance: ["Traditionally eaten on Fridays, representing family unity.", "UNESCO heritage status granted in 2020."],
+            captions: ["Moroccan communal couscous platter."]
+          },
+          {
+            id: "biryani",
+            title: "BIRYANI",
+            country: "India",
+            image: "Large copper pot of aromatic biryani with fried onions and spices.",
+            history: ["Evolved from Persian rice dishes brought by the Mughals in the 16th century.", "Developed in royal kitchens as a celebratory centerpiece."],
+            significance: ["A symbol of status, hospitality, and celebration in Indian culture.", "Vast regional variations reflect India's cultural diversity."],
+            captions: ["Aromatic Indian Mughal-style Biryani."]
+          }
+        ],
+        aboutAuthor: "Maryam Mohamed is an IB MYP 5 student passionate about history and global traditions."
+      };
+
+      // --- GENERATIVE IMAGE COMPONENT ---
+      const GenerativeImage = ({ prompt, alt, className }) => {
+        const [imageUrl, setImageUrl] = useState(null);
+        const [loading, setLoading] = useState(true);
+
+        useEffect(() => {
+          const fetchImage = async () => {
+            try {
+              const apiKey = window.process?.env?.API_KEY;
+              if (!apiKey) throw new Error("Key Missing");
+              const ai = new GoogleGenAI({ apiKey });
+              const response = await ai.models.generateContent({
+                model: 'gemini-2.5-flash-image',
+                contents: { parts: [{ text: `High resolution food photography for a history book: ${prompt}` }] }
+              });
+              const part = response.candidates[0].content.parts.find(p => p.inlineData);
+              if (part) setImageUrl(`data:image/png;base64,${part.inlineData.data}`);
+            } catch (e) { console.error(e); }
+            setLoading(false);
+          };
+          fetchImage();
+        }, [prompt]);
+
+        if (loading) return <div className={`flex items-center justify-center bg-stone-200 animate-pulse rounded-lg print:hidden ${className}`}><Loader2 className="animate-spin text-amber-800" /></div>;
+        if (!imageUrl) return <div className={`bg-stone-300 flex items-center justify-center rounded-lg ${className}`}><Info className="opacity-20" /></div>;
+        return <img src={imageUrl} alt={alt} className={`${className} object-cover rounded-lg shadow-xl print:shadow-none print:border`} />;
+      };
+
+      // --- MAIN APP ---
+      const App = () => {
+        const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+        const [activeSection, setActiveSection] = useState('cover');
+
+        const scrollTo = (id) => {
+          document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+          setIsSidebarOpen(false);
+        };
+
+        return (
+          <div className="h-screen flex flex-col md:flex-row bg-[#1c1917] overflow-hidden font-serif print:block print:h-auto print:overflow-visible">
+            
+            {/* Sidebar */}
+            <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-stone-900 border-r border-amber-900/10 transition-transform duration-300 transform ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0 md:relative md:shrink-0 flex flex-col print:hidden`}>
+              <div className="p-8 flex-1 overflow-y-auto">
+                <h2 className="text-amber-500 font-cinzel text-lg font-bold tracking-[0.2em] mb-10">TASTE OF HISTORY</h2>
+                <nav className="space-y-2">
+                  <button onClick={() => scrollTo('cover')} className="w-full text-left text-xs uppercase tracking-widest text-stone-400 hover:text-white py-2">Cover</button>
+                  <div className="pt-6 pb-2 text-[10px] text-stone-600 uppercase tracking-widest">Chapters</div>
+                  {BOOK_DATA.sections.map((s, i) => (
+                    <button key={s.id} onClick={() => scrollTo(s.id)} className="w-full text-left text-sm text-stone-300 hover:text-amber-400 py-1 transition-colors">{i+1}. {s.title}</button>
+                  ))}
+                </nav>
+              </div>
+              <div className="p-8 border-t border-white/5">
+                <button onClick={() => window.print()} className="w-full py-3 bg-amber-800 text-amber-100 rounded-lg flex items-center justify-center gap-2 text-xs font-cinzel uppercase tracking-widest hover:bg-amber-700 transition-colors">
+                  <Printer size={16} /> Export to PDF
+                </button>
+              </div>
+            </aside>
+
+            {/* Mobile Toggle */}
+            <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="md:hidden mobile-toggle fixed top-4 right-4 z-[60] bg-amber-900 p-3 rounded-full text-amber-100 shadow-xl print:hidden">
+              {isSidebarOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+
+            {/* Content */}
+            <main className="flex-1 overflow-y-auto paper-bg print:overflow-visible print:bg-white">
+              
+              {/* Cover */}
+              <section id="cover" className="min-h-screen leather-bg flex items-center justify-center p-6 print:min-h-0 print:mb-20">
+                <div className="max-w-2xl w-full bg-[#f4e4bc] border-[10px] border-amber-950 p-12 md:p-20 text-center shadow-2xl relative print:border-amber-900 print:bg-white">
+                  <h1 className="text-4xl md:text-6xl font-cinzel font-black text-amber-950 mb-4">{BOOK_DATA.title}</h1>
+                  <p className="text-xl italic text-amber-800 mb-10">{BOOK_DATA.subtitle}</p>
+                  <GenerativeImage prompt="A spice-colored map of the world on aged parchment paper." alt="Cover" className="w-full aspect-video mb-10" />
+                  <p className="text-[10px] font-cinzel text-amber-900 tracking-[0.3em] uppercase mb-1">By Maryam M. Mahmoud</p>
+                </div>
+              </section>
+
+              {/* Chapters */}
+              {BOOK_DATA.sections.map((food, i) => (
+                <section key={food.id} id={food.id} className="min-h-screen py-24 px-6 md:px-20 border-b border-stone-200 print:min-h-0 print:py-10 print:page-break-after-always">
+                  <div className="max-w-5xl mx-auto">
+                    <div className="text-center mb-16">
+                      <span className="text-xs font-cinzel text-amber-700 tracking-[0.4em] uppercase">Chapter {i+1}</span>
+                      <h2 className="text-5xl md:text-7xl font-cinzel text-amber-950 uppercase mt-2">{food.title}</h2>
+                    </div>
+                    
+                    <div className="grid md:grid-cols-2 gap-16">
+                      <div className="space-y-8">
+                        <GenerativeImage prompt={food.image} alt={food.title} className="w-full aspect-[4/3]" />
+                        <div className="bg-amber-50 p-6 border-l-4 border-amber-700 italic text-stone-700">"{food.didYouKnow}"</div>
+                      </div>
+                      <div className="space-y-12 text-lg text-stone-800 leading-relaxed">
+                        <div className="space-y-4">
+                          <h3 className="font-cinzel text-amber-900 font-bold tracking-widest border-b border-amber-900/10 pb-2">HISTORY</h3>
+                          {food.history.map((p, j) => <p key={j}>{p}</p>)}
+                        </div>
+                        <div className="space-y-4">
+                          <h3 className="font-cinzel text-amber-900 font-bold tracking-widest border-b border-amber-900/10 pb-2">CULTURAL SIGNIFICANCE</h3>
+                          {food.significance.map((p, j) => <p key={j}>{p}</p>)}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </section>
+              ))}
+
+              {/* Author */}
+              <section id="about" className="py-32 px-6 text-center leather-bg text-stone-100 print:bg-white print:text-black print:py-10">
+                <div className="max-w-xl mx-auto space-y-8">
+                  <h2 className="text-3xl font-cinzel text-amber-500 uppercase">The Author</h2>
+                  <p className="text-3xl font-cinzel text-white print:text-black">{BOOK_DATA.author}</p>
+                  <p className="text-xl italic text-stone-300 print:text-stone-700">"{BOOK_DATA.aboutAuthor}"</p>
+                </div>
+              </section>
+            </main>
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+</body>
+</html>
